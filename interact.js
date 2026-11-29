@@ -355,6 +355,74 @@ for (let index = 0; index < dotCount; index += 1) {
   });
 }
 
+const exportButton = document.querySelector("#export-png");
+const exportStatus = document.querySelector("#export-status");
+
+exportButton.addEventListener("click", () => {
+  const exportScale = 3;
+  const globeTransform = getComputedStyle(globe).transform;
+  const globeScale = globeTransform === "none" ? 1 : new DOMMatrixReadOnly(globeTransform).a;
+  const width = globe.clientWidth * globeScale;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.ceil(width * exportScale);
+  canvas.height = Math.ceil(width * exportScale);
+  const context = canvas.getContext("2d");
+
+  if (!context) {
+    exportStatus.textContent = "PNG export is unavailable in this browser.";
+    return;
+  }
+
+  context.setTransform(exportScale, 0, 0, exportScale, 0, 0);
+  const orderedDots = [...dots].sort((first, second) => Number(first.element.style.zIndex) - Number(second.element.style.zIndex));
+
+  for (const { element } of orderedDots) {
+    const styles = getComputedStyle(element);
+    const opacity = Number(styles.opacity);
+    if (opacity <= 0) {
+      continue;
+    }
+
+    const transform = new DOMMatrixReadOnly(styles.transform);
+    const dotScale = Math.hypot(transform.a, transform.b) * globeScale;
+    const diameter = Number.parseFloat(styles.width) * dotScale;
+    const borderWidth = Number.parseFloat(styles.borderTopWidth) * dotScale;
+    const centerX = width / 2 + transform.e * globeScale;
+    const centerY = width / 2 + transform.f * globeScale;
+    const color = styles.backgroundColor;
+
+    context.globalAlpha = opacity;
+    context.shadowColor = color;
+    context.shadowBlur = (runeActive ? 1.5 : 4) * dotScale;
+    context.beginPath();
+    context.arc(centerX, centerY, Math.max(0, (diameter - borderWidth) / 2), 0, Math.PI * 2);
+    context.fillStyle = color;
+    context.fill();
+    context.lineWidth = borderWidth;
+    context.strokeStyle = "rgba(255, 255, 255, 0.18)";
+    context.stroke();
+  }
+
+  exportButton.disabled = true;
+  exportStatus.textContent = "Preparing PNG…";
+  canvas.toBlob((blob) => {
+    if (!blob) {
+      exportStatus.textContent = "PNG export failed; try again.";
+      exportButton.disabled = false;
+      return;
+    }
+
+    const downloadUrl = URL.createObjectURL(blob);
+    const downloadLink = document.createElement("a");
+    downloadLink.href = downloadUrl;
+    downloadLink.download = `no-sugar-club-${runeActive ? "rune" : "globe"}.png`;
+    downloadLink.click();
+    window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    exportStatus.textContent = "PNG downloaded.";
+    exportButton.disabled = false;
+  }, "image/png");
+});
+
 function render(time) {
   if (lastFrameTime !== null && !reduceMotion) {
     const elapsed = time - lastFrameTime;

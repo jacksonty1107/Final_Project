@@ -76,6 +76,27 @@ body {
   transform: translateX(-50%);
 }
 
+.interact-nav .export-button {
+  position: absolute;
+  right: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.interact-nav .export-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.export-status {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  color: #aaa5b3;
+  font-size: 11px;
+}
+
 .globe {
   position: relative;
   width: min(90vw, 82vh, 700px);
@@ -138,6 +159,7 @@ body {
 }
 
 .top-nav.interact-nav {
+  width: min(calc(100% - 40px), 1160px);
   justify-content: center;
 }
 
@@ -766,7 +788,7 @@ h1 em {
 }
 
 @media (max-width: 560px) {
-  .interact-nav {
+  .top-nav.interact-nav {
     top: 12px;
     width: calc(100% - 36px);
   }
